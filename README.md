@@ -2,97 +2,371 @@
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+# NestJS 部落格 API 專案
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 專案說明
 
-## Description
+這是一個使用 NestJS 框架開發的部落格後端 API 專案，採用現代化的技術棧和最佳實踐。
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## 目錄
 
-## Project setup
+- [技術棧](#技術棧)
+- [環境需求](#環境需求)
+- [快速開始](#快速開始)
+- [開發工作流程](#開發工作流程)
+- [API 文件](#api-文件)
+- [資料庫管理](#資料庫管理)
+- [測試](#測試)
+- [部署](#部署)
+- [專案結構](#專案結構)
+- [貢獻指南](#貢獻指南)
 
-```bash
-$ pnpm install
-```
+## 技術棧
 
-## Compile and run the project
+- **後端框架**：NestJS 10.x + TypeScript 5.x
+- **資料庫**：MySQL 8.0 (Docker)
+- **ORM**：Prisma 5.x
+- **認證授權**：JWT + Passport.js
+- **API 文件**：Swagger/OpenAPI 3.0
+- **代碼風格**：ESLint (Airbnb) + Prettier
+- **容器化**：Docker + Docker Compose
 
-```bash
-# development
-$ pnpm run start
+## 環境需求
 
-# watch mode
-$ pnpm run start:dev
+- Node.js 22.18.0 (推薦使用 [nvm](https://github.com/nvm-sh/nvm))
+- Docker 20.10+ 和 Docker Compose 2.0+
+- pnpm 8.x
 
-# production mode
-$ pnpm run start:prod
-```
+## 快速開始
 
-## Run tests
+### 1. 複製環境變數
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+cp .env.example .env
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### 2. 啟動開發環境
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+# 使用 nvm 切換到正確的 Node.js 版本
+nvm use v22.18.0
+
+# 啟動服務
+docker-compose up -d
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### 3. 執行資料庫遷移
 
-## Resources
+```bash
+# 📌 僅需於「專案初次建置」或「Prisma schema 有結構變更」時執行此指令，用於建立或同步資料庫結構。
+docker-compose exec api npx prisma migrate dev --name init
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+### 4. 查看服務狀態
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```bash
+docker-compose ps
+```
 
-## Support
+服務啟動後，您可以訪問：
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- API 文件：http://localhost:3000/api/docs
+- 健康檢查：http://localhost:3000/api/health
 
-## Stay in touch
+## 開發工作流程
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### 啟動開發模式
 
-## License
+```bash
+# 在容器內運行開發伺服器（熱重載）
+docker-compose up -d
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### 執行測試
+
+```bash
+# 執行單元測試
+docker-compose exec api pnpm test
+
+# 執行 e2e 測試
+docker-compose exec api pnpm test:e2e
+```
+
+### 代碼風格檢查
+
+```bash
+docker-compose exec api pnpm lint
+```
+
+## API 文件
+
+本專案使用 Swagger 自動生成 API 文件，啟動後可訪問：
+
+- 開發環境：http://localhost:3000/api/docs
+- 生產環境：不開放
+
+## 資料庫管理
+
+### 資料庫客戶端
+
+```bash
+# 使用 MySQL 客戶端連接到資料庫
+mysql -h 127.0.0.1 -P 3306 -u bloguser -p
+```
+
+### Prisma Studio
+
+```bash
+docker-compose exec api npx prisma studio
+```
+
+### 建立遷移
+
+```bash
+docker-compose exec api npx prisma migrate dev --name your_migration_name
+```
+
+## 測試
+
+### 單元測試
+
+```bash
+docker-compose exec api pnpm test
+```
+
+### E2E 測試
+
+```bash
+docker-compose exec api pnpm test:e2e
+```
+
+## 部署
+
+### 生產環境建置
+
+```bash
+NODE_ENV=production docker-compose up -d --build
+```
+
+### 環境變數
+
+生產環境需要設置以下環境變數：
+
+```env
+NODE_ENV=production
+DATABASE_URL=mysql://user:password@db:3306/dbname
+JWT_SECRET=your_jwt_secret
+```
+
+## 專案結構
+
+```
+src/
+├── auth/               # 認證相關模組
+├── categories/         # 分類管理
+├── comments/           # 留言管理
+├── common/             # 共用模組和裝飾器
+├── config/             # 配置管理
+├── posts/              # 文章管理
+├── prisma/             # Prisma 設定和遷移
+├── tags/               # 標籤管理
+├── users/              # 使用者管理
+├── app.module.ts       # 根模組
+└── main.ts             # 應用程式入口
+
+src/
+├── app.module.ts       # 根模組
+├── main.ts             # 應用程式入口
+├── auth/               # 認證相關模組
+├── categories/         # 分類管理
+├── comments/           # 留言管理
+├── common/             # 共用模組和裝飾器
+├── config/             # 配置管理
+├── posts/              # 文章管理
+├── tags/               # 標籤管理
+├── users/              # 使用者管理
+
+prisma/
+├── schema.prisma       # Prisma schema 定義
+├── migrations/         # 資料庫遷移檔案
+├── dev.db              # 開發用 SQLite DB（如有）
+
+test/
+├── app.e2e-spec.ts     # E2E 測試
+├── jest-e2e.json       # 測試設定
+
+docs/
+├── DEPLOYMENT.md       # 部署指南
+├── DOCKER_SETUP.md     # Docker 設定
+├── PROJECT_LOGIC.md    # 專案邏輯說明
+├── copilot_generate_nestjs_blog.md # Copilot 產生紀錄
+```
+
+## 安全與權限
+
+### 角色權限
+
+本系統採用基於角色的訪問控制 (RBAC) 機制，主要分為以下角色：
+
+- **管理員 (Admin)**
+  - 管理所有使用者帳號
+  - 管理文章、分類和標籤
+  - 審核使用者內容
+  - 系統設定管理
+
+- **作者 (Author)**
+  - 建立、編輯、刪除自己的文章
+  - 管理自己的個人資料
+  - 回覆留言
+
+- **一般使用者 (User)**
+  - 瀏覽公開內容
+  - 發表留言
+  - 編輯個人資料
+
+- **訪客 (Guest)**
+  - 瀏覽公開內容
+  - 註冊帳號
+
+### 安全建議
+
+#### 1. 生產環境設定
+
+- 務必修改預設的 JWT 密鑰
+- 啟用 HTTPS
+- 設定適當的 CORS 政策
+- 啟用 rate limiting 防止暴力破解
+
+#### 2. 資料保護
+
+- 所有密碼都應使用 bcrypt 加鹽雜湊儲存
+- 敏感資料不應記錄在日誌中
+- 使用環境變數儲存敏感資訊
+
+#### 3. API 安全
+
+- 所有 API 端點預設需要認證
+- 敏感操作需要額外驗證
+- 實作請求速率限制
+
+#### 4. 依賴管理
+
+- 定期更新依賴套件
+- 使用 `npm audit` 檢查已知漏洞
+- 移除未使用的依賴
+
+#### 5. 監控與日誌
+
+- 記錄所有安全相關事件
+- 監控異常登入嘗試
+- 定期審計日誌
+
+## 貢獻指南
+
+1. Fork 專案
+2. 創建特性分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 開啟 Pull Request
+
+- Guest：僅可瀏覽
+
+## 開發者工具
+
+### 代碼風格與品質
+
+- **ESLint**：靜態代碼分析
+
+  ```bash
+  pnpm lint
+  ```
+
+- **Prettier**：代碼格式化
+  ```bash
+  pnpm format
+  ```
+
+### Git 工作流程
+
+1. 創建新分支
+
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+
+2. 提交變更
+
+   ```bash
+   git add .
+   git commit -m "feat: 新增功能說明"
+   ```
+
+3. 推送到遠端
+
+   ```bash
+   git push origin feature/your-feature-name
+   ```
+
+4. 建立 Pull Request
+
+### 提交訊息規範
+
+請遵循 [Conventional Commits](https://www.conventionalcommits.org/) 規範：
+
+| 類型       | 說明                     |
+| ---------- | ------------------------ |
+| `feat`     | 新增功能                 |
+| `fix`      | 修復 bug                 |
+| `docs`     | 文件更新                 |
+| `style`    | 代碼格式調整             |
+| `refactor` | 重構代碼                 |
+| `perf`     | 效能優化                 |
+| `test`     | 測試相關                 |
+| `chore`    | 建置流程或輔助工具的變更 |
+
+## Docker 安裝與常用指令教學
+
+### 什麼是 Docker？
+
+Docker 是一套容器化技術，能讓你快速建立、部署、執行應用程式與資料庫，並確保環境一致。
+
+### 安裝 Docker Desktop
+
+1. 前往 [Docker 官方下載頁](https://www.docker.com/products/docker-desktop/)
+2. 下載適用於 macOS 的安裝檔並安裝
+3. 安裝完成後啟動 Docker Desktop，確認右上角有小鯨魚圖示
+
+### 常用 Docker 指令
+
+| 指令 | 說明 |
+| 指令 | 用途說明 |
+| -------------------------------------------------- | --------------------------------------------- |
+| `docker --version` | 顯示目前安裝的 Docker 版本 |
+| `docker ps` | 列出正在執行的容器 |
+| `docker ps -a` | 列出所有容器（包含已停止的） |
+| `docker images` | 列出本機所有下載過的映像檔 |
+| `docker-compose up` | 啟動 docker-compose 設定檔中的所有服務 |
+| `docker-compose up --build` | 重新建構映像檔並啟動所有服務 |
+| `docker-compose up -d` | 在背景啟動所有服務（不會自動重建映像檔） |
+| `docker-compose down && docker-compose up --build` | 先關閉所有服務，再重新建構並啟動 |
+| `docker-compose restart` | 重新啟動所有服務（適合程式有修改時） |
+| `docker-compose down` | 關閉並移除所有服務 |
+| `docker-compose down -v` | 關閉並移除所有服務及相關資料(資料庫內容) |
+| `docker logs <container_name>` | 查看指定容器的即時日誌 |
+| `docker exec -it <container_name> bash` | 進入指定容器的命令列（互動模式） |
+
+#### 範例：啟動與關閉服務
+
+```sh
+docker-compose up --build   # 啟動並建立服務
+docker-compose down         # 關閉並移除服務
+```
+
+#### 範例：進入 MySQL 容器
+
+```sh
+docker exec -it <mysql_container_name> bash
+mysql -u root -p
+```
+
+> `<mysql_container_name>` 可用 `docker ps` 查詢

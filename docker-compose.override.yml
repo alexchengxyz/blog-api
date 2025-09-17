@@ -1,0 +1,71 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      target: development
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=mysql://${DB_USER:-bloguser}:${DB_PASSWORD:-blogpass}@db:3306/${DB_NAME:-blog}
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - uploads:/app/uploads  # 上傳目錄
+      # 移除了 /app/dist 的 volume 綁定，避免鎖定問題
+    command: >
+      sh -c "pnpm install && 
+             npx prisma generate && 
+             npx prisma migrate dev --name init && 
+             pnpm run start:dev"
+    ports:
+      - "${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    # 資源限制已移除，請在 docker-compose.prod.yml 中設置
+    # 開發環境允許調試，不啟用 read_only
+    # read_only: true
+    tmpfs:
+      - /tmp
+      - /var/tmp
+
+  db:
+    environment:
+      # 使用與主配置相同的設定，避免衝突
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MYSQL_DATABASE: blog
+      MYSQL_USER: bloguser
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      TZ: 'Asia/Taipei'
+    ports:
+      - "${DB_PORT:-3306}:3306"  # 開發環境保留外部訪問
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+    secrets:
+      - db_root_password
+      - db_password
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+
+volumes:
+  mysql-data:
+  uploads:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${UPLOAD_DIR:-./uploads}
+
+# 開發環境使用更寬鬆的網路配置
+networks:
+  default:
+    name: ${COMPOSE_PROJECT_NAME:-blog}_dev_network
+    driver: bridge

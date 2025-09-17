@@ -1,0 +1,100 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      target: production
+    image: blog-api:${TAG:-latest}
+    ports:
+      - "${API_PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=mysql://bloguser:$$(cat /run/secrets/db_password)@db:3306/blog
+      - JWT_SECRET=$$(cat /run/secrets/jwt_secret)
+      - DB_PASSWORD_FILE=/run/secrets/db_password
+      - JWT_SECRET_FILE=/run/secrets/jwt_secret
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: always
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/tmp
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    secrets:
+      - db_password
+      - jwt_secret
+    # 資源限制已移除，請在 docker-compose.override.yml 中根據環境設置
+
+  db:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password 
+             --sql-mode="" 
+             --character-set-server=utf8mb4 
+             --collation-server=utf8mb4_unicode_ci
+             --max_connections=200
+             --max_allowed_packet=64M
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MYSQL_DATABASE: blog
+      MYSQL_USER: bloguser
+      # 使用 MYSQL_PASSWORD_FILE 而不是 MYSQL_PASSWORD
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_HOST: 'localhost'
+      TZ: 'Asia/Taipei'
+    secrets:
+      - db_root_password
+      - db_password
+    # 移除對外暴露的端口，僅限內部網路訪問
+    # ports:
+    #   - "${DB_PORT:-3306}:3306"
+    # 資源限制已移除，請在 docker-compose.override.yml 中根據環境設置
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - app-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+
+secrets:
+  db_root_password:
+    file: ./secrets/db_root_password.txt
+  db_password:
+    file: ./secrets/db_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
