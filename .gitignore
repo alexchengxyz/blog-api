@@ -1,7 +1,17 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Sensitive files
+/secrets/*
+!secrets/.gitkeep
+
 # compiled output
 /dist
 /node_modules
 /build
+.pnpm-store/
 
 # Logs
 logs
@@ -60,5 +70,5 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 /mysql-data
 
 # Rules
-.windsurf/
-.github/
+# .windsurf/
+# .github/

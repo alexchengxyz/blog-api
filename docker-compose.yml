@@ -1,100 +1,98 @@
-version: "3.9"
+version: '3.8'
 
 services:
   api:
     build:
       context: .
-      target: production
-    image: blog-api:${TAG:-latest}
+      dockerfile: Dockerfile
+      target: development
     ports:
-      - "${API_PORT:-3000}:3000"
+      - '${API_PORT}:3000'
+    restart: unless-stopped
     env_file:
       - .env
-    environment:
-      - NODE_ENV=production
-      - DATABASE_URL=mysql://bloguser:$$(cat /run/secrets/db_password)@db:3306/blog
-      - JWT_SECRET=$$(cat /run/secrets/jwt_secret)
-      - DB_PASSWORD_FILE=/run/secrets/db_password
-      - JWT_SECRET_FILE=/run/secrets/jwt_secret
+    volumes:
+      - .:/app
+      # - /app/node_modules
+      - uploads:/app/uploads
+    command: >
+      sh -c "CI=true pnpm install &&
+                     npx prisma generate &&
+                     npx prisma migrate dev --name init &&
+                     pnpm run start:dev"
     depends_on:
       db:
         condition: service_healthy
-    restart: always
-    read_only: true
-    tmpfs:
-      - /tmp
-      - /var/tmp
-    security_opt:
-      - no-new-privileges:true
-    networks:
-      - app-network
     healthcheck:
-      test: ["CMD", "wget", "--spider", "http://localhost:3000/health"]
+      test: ['CMD', 'wget', '--spider', 'http://localhost:3000/api/health']
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
+    tmpfs:
+      - /tmp
+      - /var/tmp
+    networks:
+      - blog-network
     logging:
-      driver: "json-file"
+      driver: 'json-file'
       options:
-        max-size: "10m"
-        max-file: "3"
-    secrets:
-      - db_password
-      - jwt_secret
-    # 資源限制已移除，請在 docker-compose.override.yml 中根據環境設置
+        max-size: '10m'
+        max-file: '3'
 
   db:
     image: mysql:8.0
-    command: --default-authentication-plugin=mysql_native_password 
-             --sql-mode="" 
-             --character-set-server=utf8mb4 
-             --collation-server=utf8mb4_unicode_ci
-             --max_connections=200
-             --max_allowed_packet=64M
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --sql-mode=""
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --max_connections=200
+      --max_allowed_packet=64M
+      --innodb_buffer_pool_size=512M
+      --innodb_log_file_size=256M
     environment:
-      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
-      MYSQL_DATABASE: blog
-      MYSQL_USER: bloguser
-      # 使用 MYSQL_PASSWORD_FILE 而不是 MYSQL_PASSWORD
-      MYSQL_PASSWORD_FILE: /run/secrets/db_password
-      MYSQL_ROOT_HOST: 'localhost'
-      TZ: 'Asia/Taipei'
-    secrets:
-      - db_root_password
-      - db_password
-    # 移除對外暴露的端口，僅限內部網路訪問
-    # ports:
-    #   - "${DB_PORT:-3306}:3306"
-    # 資源限制已移除，請在 docker-compose.override.yml 中根據環境設置
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: ${MYSQL_ROOT_HOST:-'%'}
+      TZ: ${TZ:-'Asia/Taipei'}
+      MYSQL_INITDB_SKIP_TZINFO: 1
+    ports:
+      - '${DB_PORT}:3306'
     volumes:
-      - mysql-data:/var/lib/mysql
+      - mysql_data:/var/lib/mysql
       - ./mysql/init:/docker-entrypoint-initdb.d
+    networks:
+      - blog-network
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-rootpassword}"]
+      test:
+        [
+          'CMD',
+          'mysqladmin',
+          'ping',
+          '-h',
+          'localhost',
+          '-u',
+          'root',
+          '-p$(cat /proc/1/environ | tr "\0" "\n" | grep MYSQL_ROOT_PASSWORD | cut -d= -f2)',
+        ]
       interval: 10s
       timeout: 10s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
-    networks:
-      - app-network
     logging:
-      driver: "json-file"
+      driver: 'json-file'
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
 networks:
-  app-network:
+  blog-network:
     driver: bridge
 
 volumes:
-  mysql-data:
-
-secrets:
-  db_root_password:
-    file: ./secrets/db_root_password.txt
-  db_password:
-    file: ./secrets/db_password.txt
-  jwt_secret:
-    file: ./secrets/jwt_secret.txt
+  mysql_data:
+  uploads:

@@ -1,6 +1,7 @@
 # Docker 開發環境設定指南
 
 ## 目錄
+
 - [環境需求](#環境需求)
 - [快速開始](#快速開始)
 - [環境變數設定](#環境變數設定)
@@ -17,15 +18,17 @@
 ## 快速開始
 
 1. 複製環境變數範例檔：
+
    ```bash
    cp .env.example .env
    ```
 
 2. 啟動開發環境：
+
    ```bash
    # 切換到正確的 Node.js 版本
    nvm use v22.18.0
-   
+
    # 啟動服務
    docker-compose up -d
    ```
@@ -69,7 +72,7 @@ MAX_FILE_SIZE=10
 
 ```bash
 # 啟動開發環境
-NODE_ENV=development docker-compose up -d
+docker-compose up -d
 
 # 查看日誌
 docker-compose logs -f api
@@ -85,13 +88,13 @@ docker-compose down
 
 ```bash
 # 建置並啟動生產環境
-NODE_ENV=production docker-compose up -d --build
+docker-compose -f docker-compose.prod.yml up -d --build
 
 # 查看服務狀態
-docker-compose ps
+docker-compose -f docker-compose.prod.yml ps
 
 # 停止服務
-docker-compose down
+docker-compose -f docker-compose.prod.yml down
 ```
 
 ## 開發流程
@@ -99,8 +102,9 @@ docker-compose down
 ### 資料庫遷移
 
 ```bash
-# 建立新的遷移檔案
-docker-compose exec api npx prisma migrate dev --name init
+# 注意：開發環境的 docker-compose.yml 已設定自動執行遷移
+# 如需手動建立新的遷移檔案
+docker-compose exec api npx prisma migrate dev --name <migration_name>
 
 # 重設資料庫
 docker-compose down -v
@@ -125,13 +129,17 @@ docker-compose exec db mysql -u root -p${DB_ROOT_PASSWORD}
 # 清除所有 Docker 快取
 docker system prune -a
 
-# 重新建置
-NODE_ENV=development docker-compose up -d --build
+# 重新建置開發環境
+docker-compose up -d --build
+
+# 重新建置生產環境
+docker-compose -f docker-compose.prod.yml up -d --build
 ```
 
 ### 2. 資料庫連線問題
 
 檢查資料庫服務狀態：
+
 ```bash
 docker-compose logs -f db
 ```
@@ -139,6 +147,7 @@ docker-compose logs -f db
 ### 3. 權限問題
 
 如果遇到檔案權限問題：
+
 ```bash
 # 在專案根目錄執行
 chmod -R 777 ./prisma
@@ -169,6 +178,7 @@ docker stats
 ```bash
 docker system prune
 ```
+
 ---
 
 最後更新：2025-09-24

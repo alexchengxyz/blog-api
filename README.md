@@ -55,11 +55,12 @@ nvm use v22.18.0
 docker-compose up -d
 ```
 
-### 3. 執行資料庫遷移
+### 3. 資料庫遷移
 
 ```bash
-# 📌 僅需於「專案初次建置」或「Prisma schema 有結構變更」時執行此指令，用於建立或同步資料庫結構。
-docker-compose exec api npx prisma migrate dev --name init
+# 📌 docker-compose.yml 已設定自動執行遷移，無需手動執行
+# 如需手動執行或建立新遷移，可使用以下指令：
+# docker-compose exec api npx prisma migrate dev --name <migration_name>
 ```
 
 ### 4. 查看服務狀態
@@ -145,7 +146,8 @@ docker-compose exec api pnpm test:e2e
 ### 生產環境建置
 
 ```bash
-NODE_ENV=production docker-compose up -d --build
+# 使用生產環境配置檔案
+docker-compose -f docker-compose.prod.yml up -d --build
 ```
 
 ### 環境變數
@@ -370,3 +372,48 @@ mysql -u root -p
 ```
 
 > `<mysql_container_name>` 可用 `docker ps` 查詢
+
+## Docker Compose 與 Secrets 實務
+
+### 開發環境
+
+- 使用 `docker-compose.yml` 啟動，所有帳號密碼皆為開發用（見 `.env.example`）。
+- 啟動指令：
+
+  ```sh
+  cp .env.example .env
+  docker-compose up -d
+  ```
+
+- 開發用帳密皆寫於 `.env`，請勿將 `.env` 實際內容提交至 git。
+
+### 正式環境
+
+- 使用 `docker-compose.prod.yml`，敏感資訊（DB 密碼、JWT secret、2FA key）皆以 Docker secrets 管理，檔案放於 `secrets/` 目錄。
+- 啟動指令：
+
+  ```sh
+  docker-compose -f docker-compose.prod.yml up -d --build
+  ```
+
+- secrets 範例：
+
+  ```sh
+  # 建立 secrets 目錄和內容
+  mkdir -p secrets
+  echo 'your_prod_db_password' > secrets/db_password.txt
+  echo 'your_prod_root_password' > secrets/db_root_password.txt
+  echo 'your_prod_jwt_secret' > secrets/jwt_secret.txt
+  echo 'your_prod_2fa_key' > secrets/2fa_encryption_key.txt
+  ```
+
+- `.env` 僅存放非敏感設定，敏感資訊一律用 secrets 掛載。
+
+### 安全建議
+
+- `.env.example` 僅供開發參考，勿用於正式環境。
+- `secrets/` 目錄應加入 `.gitignore`，避免敏感資訊洩漏。
+- 正式環境可將 secrets 設為 `external: true`，由雲端平台或 CI/CD 管理。
+- 任何敏感資訊請勿寫死於程式碼或 Dockerfile。
+
+---

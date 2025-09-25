@@ -4,8 +4,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../config/prisma.service';
 import { UsersService } from '../users/users.service';
+import { TwoFactorService } from './2fa/two-factor.service';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
@@ -15,10 +17,15 @@ export class AuthService {
     private usersService: UsersService,
     private jwtService: JwtService,
     private prisma: PrismaService,
+    private twoFactorService: TwoFactorService,
+    private configService: ConfigService,
   ) {}
 
   async validateUser(email: string, pass: string) {
-    const user = await this.usersService.findByEmail(email);
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
     if (user && (await bcrypt.compare(pass, user.password))) {
       // 不回傳密碼
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -28,10 +35,24 @@ export class AuthService {
     throw new UnauthorizedException('帳號或密碼錯誤');
   }
 
-  login(user: { email: string; id: number; role: string }) {
-    const payload = { email: user.email, sub: user.id, role: user.role };
+  login(user: {
+    email: string;
+    id: number;
+    role: string;
+    isTwoFactorEnabled?: boolean;
+  }) {
+    const payload = {
+      email: user.email,
+      sub: user.id.toString(),
+      role: user.role,
+    };
     return {
-      access_token: this.jwtService.sign(payload),
+      accessToken: this.jwtService.sign(payload),
+      user: {
+        id: user.id,
+        email: user.email,
+        isTwoFactorEnabled: user.isTwoFactorEnabled || false,
+      },
     };
   }
 
@@ -50,6 +71,7 @@ export class AuthService {
         password: hashed,
         role,
       });
+
       return {
         id: user.id,
         name: user.name,

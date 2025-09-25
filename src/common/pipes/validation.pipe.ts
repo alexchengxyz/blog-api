@@ -21,7 +21,11 @@ export class ValidationPipe implements PipeTransform<unknown> {
     const object = plainToInstance(metatype as new () => object, value);
     const errors = await validate(object);
     if (errors.length > 0) {
-      throw new BadRequestException(errors);
+      // 格式化驗證錯誤訊息為統一格式
+      const messages = errors.flatMap((error) =>
+        error.constraints ? Object.values(error.constraints) : [],
+      );
+      throw new BadRequestException(messages);
     }
     return value;
   }

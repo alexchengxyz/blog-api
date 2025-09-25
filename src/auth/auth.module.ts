@@ -8,6 +8,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from '../config/prisma.module';
+import { TwoFactorService } from './2fa';
+import { TwoFactorConfigService } from './2fa/two-factor-config.service';
 
 const jwtModule = JwtModule.register({
   secret: process.env.JWT_SECRET,
@@ -16,7 +18,13 @@ const jwtModule = JwtModule.register({
 
 @Module({
   imports: [ConfigModule, UsersModule, PassportModule, jwtModule, PrismaModule],
-  providers: [AuthService, JwtStrategy, LocalStrategy],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    LocalStrategy,
+    TwoFactorService,
+    TwoFactorConfigService,
+  ],
   controllers: [AuthController],
 })
 export class AuthModule {}

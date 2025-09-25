@@ -12,15 +12,14 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import {
-  ApiTags,
-  ApiBearerAuth,
-  ApiOperation,
-  ApiResponse,
-  ApiQuery,
-  ApiBody,
-  ApiParam,
-} from '@nestjs/swagger';
+  ApiPostsList,
+  ApiPostsGetOne,
+  ApiPostsCreate,
+  ApiPostsUpdate,
+  ApiPostsDelete,
+} from './decorators/swagger.decorators';
 import { PostsService, type PostQuery } from './posts.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -44,15 +43,7 @@ interface RequestWithUser extends Request {
 export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
-  @ApiQuery({ name: 'search', required: false })
-  @ApiQuery({ name: 'category', required: false })
-  @ApiQuery({ name: 'tags', required: false })
-  @ApiQuery({ name: 'author', required: false })
-  @ApiQuery({ name: 'sort', required: false })
-  @ApiQuery({ name: 'order', required: false })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiResponse({ status: 200, description: '文章列表' })
+  @ApiPostsList()
   @Get()
   async findAll(
     @Query() query: PostQuery,
@@ -60,27 +51,13 @@ export class PostsController {
     return this.postsService.findAll(query);
   }
 
-  @ApiOperation({ summary: '取得單一文章' })
-  @ApiParam({ name: 'id', description: '文章 ID' })
-  @ApiResponse({ status: 200, description: '文章詳情' })
+  @ApiPostsGetOne()
   @Get(':id')
   async findOne(@Param('id') id: string): Promise<unknown> {
     return this.postsService.findOne(Number(id));
   }
 
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '新增文章' })
-  @ApiBody({
-    schema: {
-      example: {
-        title: '新文章',
-        content: '內容...',
-        category: { connect: { id: 1 } },
-        tags: { connect: [{ id: 1 }] },
-      },
-    },
-  })
-  @ApiResponse({ status: 201, description: '新增成功' })
+  @ApiPostsCreate()
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('AUTHOR', 'ADMIN')
@@ -101,11 +78,7 @@ export class PostsController {
     });
   }
 
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '更新文章' })
-  @ApiParam({ name: 'id', description: '文章 ID' })
-  @ApiBody({ schema: { example: { title: '新標題', content: '新內容' } } })
-  @ApiResponse({ status: 200, description: '更新成功' })
+  @ApiPostsUpdate()
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('AUTHOR', 'ADMIN')
@@ -118,10 +91,7 @@ export class PostsController {
     await this.postsService.update(Number(id), data, req.user);
   }
 
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '刪除文章' })
-  @ApiParam({ name: 'id', description: '文章 ID' })
-  @ApiResponse({ status: 204, description: '刪除成功' })
+  @ApiPostsDelete()
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('AUTHOR', 'ADMIN')

@@ -11,14 +11,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import {
-  ApiTags,
-  ApiBearerAuth,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBody,
-} from '@nestjs/swagger';
+  ApiCommentsList,
+  ApiCommentsCreate,
+  ApiCommentsUpdate,
+  ApiCommentsDelete,
+} from './decorators/swagger.decorators';
 import { CommentsService } from './comments.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -36,19 +35,13 @@ interface RequestWithUser {
 export class CommentsController {
   constructor(private readonly commentsService: CommentsService) {}
 
-  @ApiOperation({ summary: '取得某文章留言列表' })
-  @ApiParam({ name: 'postId', description: '文章 ID' })
-  @ApiResponse({ status: 200, description: '留言列表' })
+  @ApiCommentsList()
   @Get()
   async findByPost(@Param('postId') postId: string) {
     return this.commentsService.findByPost(Number(postId));
   }
 
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '新增留言' })
-  @ApiParam({ name: 'postId', description: '文章 ID' })
-  @ApiBody({ schema: { example: { content: '留言內容' } } })
-  @ApiResponse({ status: 201, description: '新增成功' })
+  @ApiCommentsCreate()
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(JwtAuthGuard)
   @HttpPost()
@@ -60,11 +53,7 @@ export class CommentsController {
     await this.commentsService.create(Number(postId), req.user.userId, content);
   }
 
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '編輯留言' })
-  @ApiParam({ name: 'id', description: '留言 ID' })
-  @ApiBody({ schema: { example: { content: '新留言內容' } } })
-  @ApiResponse({ status: 200, description: '編輯成功' })
+  @ApiCommentsUpdate()
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN', 'USER')
@@ -77,10 +66,7 @@ export class CommentsController {
     await this.commentsService.update(Number(id), content, req.user);
   }
 
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '刪除留言' })
-  @ApiParam({ name: 'id', description: '留言 ID' })
-  @ApiResponse({ status: 204, description: '刪除成功' })
+  @ApiCommentsDelete()
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN', 'USER')
